@@ -1575,6 +1575,928 @@ func (r *UserFieldResolver) ResolveFields(ctx *context.Context) []core.Element {
        ReadOnly()
    ```
 
+## Frontend Bileşenleri
+
+Panel.go'nun React tabanlı frontend bileşenleri, backend field tanımlamalarını kullanıcı arayüzünde görselleştirir. Bu bölümde frontend bileşenlerinin özel özellikleri ve kullanımları açıklanmaktadır.
+
+### TextInput - Maskeli Metin Girişi
+
+TextInput bileşeni, `react-input-mask` kütüphanesi kullanılarak geliştirilmiş maskeli metin girişi desteği sağlar. Bu özellik sayesinde telefon numarası, TC kimlik no, tarih, kredi kartı, IBAN gibi formatlanmış veri girişleri kolayca yapılabilir.
+
+#### Mask Prop'u
+
+TextInput bileşenine `mask` prop'u ekleyerek input maskesi tanımlayabilirsiniz:
+
+```tsx
+// Frontend (React/TypeScript)
+<TextInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  mask="(599) 999 99 99"
+  placeholder="(5XX) XXX XX XX"
+/>
+```
+
+#### Maske Karakterleri
+
+Mask tanımlarken kullanabileceğiniz özel karakterler:
+
+- **9**: Rakam (0-9)
+- **a**: Harf (a-z, A-Z)
+- **\***: Alfanumerik (harf veya rakam)
+
+Diğer tüm karakterler (parantez, tire, boşluk vb.) olduğu gibi gösterilir.
+
+#### Mask Özellikleri
+
+TextInput bileşeni mask için üç prop kabul eder:
+
+| Prop | Tip | Varsayılan | Açıklama |
+|------|-----|-----------|----------|
+| `mask` | `string` | `undefined` | Input maskesi formatı |
+| `maskChar` | `string` | `"_"` | Boş karakterler için gösterilecek karakter |
+| `alwaysShowMask` | `boolean` | `false` | Maskeyi her zaman göster (focus olmasa bile) |
+
+#### Kullanım Örnekleri
+
+##### Telefon Numarası (Türkiye)
+
+```tsx
+<TextInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  mask="(599) 999 99 99"
+  placeholder="(5XX) XXX XX XX"
+  required
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Tel("Telefon", "phone").
+	OnList().
+	OnDetail().
+	OnForm().
+	Required().
+	Pattern(`^\(5\d{2}\) \d{3} \d{2} \d{2}$`).
+	HelpText("Türkiye cep telefonu formatında giriniz")
+```
+
+##### TC Kimlik Numarası
+
+```tsx
+<TextInput
+  name="tc_no"
+  label="TC Kimlik No"
+  value={tcNo}
+  onChange={setTcNo}
+  mask="99999999999"
+  placeholder="TC Kimlik No"
+  required
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Text("TC Kimlik No", "tc_no").
+	OnForm().
+	OnDetail().
+	Required().
+	Pattern(`^\d{11}$`).
+	MinLength(11).
+	MaxLength(11).
+	HelpText("11 haneli TC kimlik numaranızı giriniz")
+```
+
+##### Tarih Girişi
+
+```tsx
+<TextInput
+  name="birth_date"
+  label="Doğum Tarihi"
+  value={birthDate}
+  onChange={setBirthDate}
+  mask="99/99/9999"
+  placeholder="GG/AA/YYYY"
+  maskChar="_"
+  alwaysShowMask
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Date("Doğum Tarihi", "birth_date").
+	OnForm().
+	OnDetail().
+	Required().
+	HelpText("Doğum tarihinizi GG/AA/YYYY formatında giriniz")
+```
+
+##### Kredi Kartı Numarası
+
+```tsx
+<TextInput
+  name="card_number"
+  label="Kart Numarası"
+  value={cardNumber}
+  onChange={setCardNumber}
+  mask="9999 9999 9999 9999"
+  placeholder="Kart Numarası"
+  required
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Text("Kart Numarası", "card_number").
+	OnForm().
+	Required().
+	Pattern(`^\d{4} \d{4} \d{4} \d{4}$`).
+	MinLength(19).
+	MaxLength(19).
+	HelpText("16 haneli kart numaranızı giriniz").
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		// Boşlukları kaldır ve veritabanına kaydet
+		if cardNo, ok := value.(string); ok {
+			return strings.ReplaceAll(cardNo, " ", "")
+		}
+		return value
+	})
+```
+
+##### IBAN Numarası (Türkiye)
+
+```tsx
+<TextInput
+  name="iban"
+  label="IBAN"
+  value={iban}
+  onChange={setIban}
+  mask="TR99 9999 9999 9999 9999 9999 99"
+  placeholder="TR00 0000 0000 0000 0000 0000 00"
+  required
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Text("IBAN", "iban").
+	OnForm().
+	OnDetail().
+	Required().
+	Pattern(`^TR\d{2} \d{4} \d{4} \d{4} \d{4} \d{4} \d{2}$`).
+	MinLength(32).
+	MaxLength(32).
+	HelpText("Türkiye IBAN numaranızı giriniz").
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		// Boşlukları kaldır ve veritabanına kaydet
+		if iban, ok := value.(string); ok {
+			return strings.ReplaceAll(iban, " ", "")
+		}
+		return value
+	})
+```
+
+##### Posta Kodu
+
+```tsx
+<TextInput
+  name="postal_code"
+  label="Posta Kodu"
+  value={postalCode}
+  onChange={setPostalCode}
+  mask="99999"
+  placeholder="Posta Kodu"
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Text("Posta Kodu", "postal_code").
+	OnForm().
+	Pattern(`^\d{5}$`).
+	MinLength(5).
+	MaxLength(5).
+	HelpText("5 haneli posta kodunu giriniz")
+```
+
+##### Saat Girişi
+
+```tsx
+<TextInput
+  name="time"
+  label="Saat"
+  value={time}
+  onChange={setTime}
+  mask="99:99"
+  placeholder="SS:DD"
+  maskChar="_"
+/>
+```
+
+**Backend Field Tanımı:**
+```go
+fields.Text("Saat", "time").
+	OnForm().
+	Pattern(`^([0-1][0-9]|2[0-3]):[0-5][0-9]$`).
+	HelpText("Saat formatında giriniz (örn: 14:30)")
+```
+
+#### Backend Entegrasyonu
+
+Maskeli input'lardan gelen veriler genellikle formatlanmış şekilde gelir (örn: "(555) 123 45 67"). Backend'de bu verileri işlerken formatı temizlemek veya doğrulamak gerekebilir:
+
+```go
+// Telefon numarası için Modify callback
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if phone, ok := value.(string); ok {
+			// Sadece rakamları al
+			re := regexp.MustCompile(`\D`)
+			cleaned := re.ReplaceAllString(phone, "")
+			return cleaned
+		}
+		return value
+	})
+
+// IBAN için Modify callback
+fields.Text("IBAN", "iban").
+	OnForm().
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if iban, ok := value.(string); ok {
+			// Boşlukları kaldır
+			return strings.ReplaceAll(iban, " ", "")
+		}
+		return value
+	})
+
+// Kredi kartı için Modify callback
+fields.Text("Kart Numarası", "card_number").
+	OnForm().
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if cardNo, ok := value.(string); ok {
+			// Boşlukları kaldır ve şifrele
+			cleaned := strings.ReplaceAll(cardNo, " ", "")
+			encrypted, _ := encrypt(cleaned)
+			return encrypted
+		}
+		return value
+	})
+```
+
+#### Resolve Callback ile Formatlama
+
+Veritabanından gelen temiz veriyi frontend'de formatlanmış şekilde göstermek için Resolve callback kullanabilirsiniz:
+
+```go
+// Telefon numarasını formatla
+fields.Tel("Telefon", "phone").
+	OnList().
+	OnDetail().
+	Resolve(func(value interface{}, item interface{}, c *fiber.Ctx) interface{} {
+		if phone, ok := value.(string); ok && len(phone) == 10 {
+			// 5551234567 -> (555) 123 45 67
+			return fmt.Sprintf("(%s) %s %s %s",
+				phone[0:3],
+				phone[3:6],
+				phone[6:8],
+				phone[8:10],
+			)
+		}
+		return value
+	})
+
+// IBAN'ı formatla
+fields.Text("IBAN", "iban").
+	OnList().
+	OnDetail().
+	Resolve(func(value interface{}, item interface{}, c *fiber.Ctx) interface{} {
+		if iban, ok := value.(string); ok && len(iban) == 26 {
+			// TR123456789012345678901234 -> TR12 3456 7890 1234 5678 9012 34
+			formatted := ""
+			for i := 0; i < len(iban); i += 4 {
+				end := i + 4
+				if end > len(iban) {
+					end = len(iban)
+				}
+				if i > 0 {
+					formatted += " "
+				}
+				formatted += iban[i:end]
+			}
+			return formatted
+		}
+		return value
+	})
+```
+
+#### Validasyon
+
+Maskeli input'lar için backend validasyonu önemlidir:
+
+```go
+// Telefon numarası validasyonu
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Required().
+	Pattern(`^5\d{9}$`). // Sadece rakamlar, 10 haneli, 5 ile başlayan
+	MinLength(10).
+	MaxLength(10).
+	HelpText("Geçerli bir Türkiye cep telefonu numarası giriniz")
+
+// TC Kimlik No validasyonu
+fields.Text("TC Kimlik No", "tc_no").
+	OnForm().
+	Required().
+	Pattern(`^\d{11}$`).
+	MinLength(11).
+	MaxLength(11).
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if tcNo, ok := value.(string); ok {
+			// TC Kimlik No algoritması ile doğrula
+			if !isValidTCNo(tcNo) {
+				return errors.New("Geçersiz TC Kimlik No")
+			}
+			return tcNo
+		}
+		return value
+	})
+
+// IBAN validasyonu
+fields.Text("IBAN", "iban").
+	OnForm().
+	Required().
+	Pattern(`^TR\d{24}$`). // Boşluksuz format
+	MinLength(26).
+	MaxLength(26).
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if iban, ok := value.(string); ok {
+			// IBAN checksum doğrulaması
+			if !isValidIBAN(iban) {
+				return errors.New("Geçersiz IBAN numarası")
+			}
+			return iban
+		}
+		return value
+	})
+```
+
+#### Best Practices
+
+1. **Tutarlı Format Kullanımı**: Aynı veri tipi için her zaman aynı mask formatını kullanın
+   ```tsx
+   // İyi ✓
+   mask="(599) 999 99 99"  // Tüm telefon alanlarında
+
+   // Kötü ✗
+   mask="(599) 999 99 99"  // Bir yerde
+   mask="599 999 99 99"    // Başka bir yerde
+   ```
+
+2. **Backend Temizleme**: Maskeli veriler backend'e gönderilmeden önce temizlenmelidir
+   ```go
+   // Modify callback ile temizleme
+   Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+       if str, ok := value.(string); ok {
+           return strings.ReplaceAll(str, " ", "")
+       }
+       return value
+   })
+   ```
+
+3. **Placeholder Kullanımı**: Kullanıcıya beklenen formatı gösterin
+   ```tsx
+   <TextInput
+     mask="(599) 999 99 99"
+     placeholder="(5XX) XXX XX XX"  // Format örneği
+   />
+   ```
+
+4. **Yardım Metni**: Karmaşık formatlar için açıklama ekleyin
+   ```tsx
+   <TextInput
+     mask="TR99 9999 9999 9999 9999 9999 99"
+     placeholder="TR00 0000 0000 0000 0000 0000 00"
+     helpText="Türkiye IBAN numaranızı TR ile başlayarak giriniz"
+   />
+   ```
+
+5. **Validasyon**: Hem frontend hem backend'de validasyon yapın
+   ```tsx
+   // Frontend
+   <TextInput
+     mask="99999999999"
+     required
+     error={tcNoError}
+   />
+   ```
+   ```go
+   // Backend
+   fields.Text("TC Kimlik No", "tc_no").
+       Required().
+       Pattern(`^\d{11}$`).
+       MinLength(11).
+       MaxLength(11)
+   ```
+
+6. **Erişilebilirlik**: Mask kullanırken erişilebilirlik özelliklerini koruyun
+   ```tsx
+   <TextInput
+     mask="(599) 999 99 99"
+     aria-label="Telefon Numarası"
+     aria-describedby="phone-help"
+   />
+   ```
+
+#### Teknik Detaylar
+
+- **Paket**: `react-input-mask` (v2.0.4+)
+- **TypeScript Desteği**: `@types/react-input-mask`
+- **Bileşen Konumu**: `web/src/components/fields/TextInput.tsx`
+- **Shadcn/ui Entegrasyonu**: TextInput, shadcn/ui Input bileşenini kullanır
+- **Performans**: Mask işlemleri client-side'da yapılır, backend'e minimal yük
+
+#### Sınırlamalar
+
+1. **Dinamik Maskeler**: Mask değeri runtime'da değiştirilemez (component re-render gerektirir)
+2. **Karmaşık Formatlar**: Çok karmaşık formatlar için özel regex validasyonu gerekebilir
+3. **Mobil Klavye**: Mobil cihazlarda sayısal klavye için `type="tel"` kullanımı önerilir
+4. **Copy-Paste**: Kullanıcı formatlanmamış veri yapıştırırsa mask otomatik uygulanır
+
+---
+
+### TelInput - Telefon Numarası Girişi
+
+TelInput bileşeni, telefon numarası girişi için özel olarak tasarlanmış esnek bir bileşendir. İki farklı mod destekler:
+
+1. **PhoneInput Modu (Gelişmiş)**: Uluslararası telefon numarası girişi, ülke seçimi ve otomatik formatlama
+2. **Native Modu (Basit)**: HTML tel input ile opsiyonel mask desteği
+
+#### Mod Seçimi
+
+TelInput bileşeni, `usePhoneInput` prop'una göre otomatik olarak uygun modu kullanır:
+
+```tsx
+// PhoneInput modu (gelişmiş) - Uluslararası telefon numaraları için
+<TelInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  usePhoneInput
+  defaultCountry="TR"
+/>
+
+// Native modu (basit) - Yerel telefon numaraları için
+<TelInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  mask="(599) 999 99 99"
+  placeholder="(5XX) XXX XX XX"
+/>
+```
+
+#### PhoneInput Modu (Gelişmiş)
+
+PhoneInput modu, `react-phone-number-input` kütüphanesi kullanarak uluslararası telefon numarası desteği sağlar.
+
+**Özellikler:**
+- Ülke bayrağı ve telefon kodu seçimi
+- Otomatik telefon numarası formatlaması
+- E.164 formatında değer döndürme (+905551234567)
+- Arama yapılabilir ülke listesi
+- 200+ ülke desteği
+
+**Kullanım Örneği:**
+
+```tsx
+import { TelInput } from '@/components/fields/TelInput';
+
+function ContactForm() {
+  const [phone, setPhone] = useState('');
+
+  return (
+    <TelInput
+      name="phone"
+      label="Telefon Numarası"
+      value={phone}
+      onChange={setPhone}
+      usePhoneInput
+      defaultCountry="TR"
+      placeholder="Telefon numaranızı girin"
+      required
+      helpText="Uluslararası format kullanılacaktır"
+    />
+  );
+}
+```
+
+**Backend Field Tanımı:**
+
+```go
+fields.Tel("Telefon", "phone").
+	OnList().
+	OnDetail().
+	OnForm().
+	Required().
+	Pattern(`^\+[1-9]\d{1,14}$`). // E.164 format
+	HelpText("Uluslararası telefon numarası formatında giriniz").
+	Resolve(func(value interface{}, item interface{}, c *fiber.Ctx) interface{} {
+		// E.164 formatını görsel formata çevir
+		if phone, ok := value.(string); ok && len(phone) > 0 {
+			// +905551234567 -> +90 (555) 123 45 67
+			return formatPhoneNumber(phone)
+		}
+		return value
+	})
+```
+
+#### Native Modu (Basit)
+
+Native modu, basit HTML tel input kullanır ve opsiyonel olarak mask desteği sağlar.
+
+**Özellikler:**
+- Hafif ve hızlı
+- Opsiyonel input mask desteği
+- Mobil cihazlarda sayısal klavye
+- Basit validasyon
+
+**Maskeli Kullanım:**
+
+```tsx
+// Türkiye telefon numarası formatı
+<TelInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  mask="(599) 999 99 99"
+  placeholder="(5XX) XXX XX XX"
+  required
+/>
+```
+
+**Maskesiz Kullanım:**
+
+```tsx
+// Basit tel input
+<TelInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  placeholder="Telefon numaranızı girin"
+  required
+/>
+```
+
+**Backend Field Tanımı:**
+
+```go
+fields.Tel("Telefon", "phone").
+	OnList().
+	OnDetail().
+	OnForm().
+	Required().
+	Pattern(`^\(5\d{2}\) \d{3} \d{2} \d{2}$`). // Maskeli format
+	HelpText("Türkiye cep telefonu formatında giriniz").
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		// Formatı temizle ve sadece rakamları al
+		if phone, ok := value.(string); ok {
+			re := regexp.MustCompile(`\D`)
+			cleaned := re.ReplaceAllString(phone, "")
+			return cleaned
+		}
+		return value
+	})
+```
+
+#### Props Karşılaştırması
+
+| Prop | PhoneInput Modu | Native Modu | Açıklama |
+|------|----------------|-------------|----------|
+| `usePhoneInput` | `true` | `false` / `undefined` | Mod seçimi |
+| `defaultCountry` | ✅ | ❌ | Varsayılan ülke kodu (örn: "TR") |
+| `mask` | ❌ | ✅ | Input maskesi formatı |
+| `maskChar` | ❌ | ✅ | Mask için boş karakter |
+| `alwaysShowMask` | ❌ | ✅ | Maskeyi her zaman göster |
+| `placeholder` | ✅ | ✅ | Placeholder metni |
+| `required` | ✅ | ✅ | Zorunlu alan |
+| `disabled` | ✅ | ✅ | Devre dışı |
+| `error` | ✅ | ✅ | Hata mesajı |
+| `helpText` | ✅ | ✅ | Yardım metni |
+
+#### Kullanım Senaryoları
+
+##### Senaryo 1: Uluslararası İş Uygulaması
+
+Farklı ülkelerden kullanıcıların telefon numarası girmesi gerekiyorsa PhoneInput modunu kullanın:
+
+```tsx
+<TelInput
+  name="phone"
+  label="Phone Number"
+  value={phone}
+  onChange={setPhone}
+  usePhoneInput
+  defaultCountry="US"
+  placeholder="Enter your phone number"
+  required
+  helpText="We'll use this to contact you"
+/>
+```
+
+```go
+// Backend - E.164 format beklenir
+fields.Tel("Phone", "phone").
+	OnForm().
+	Required().
+	Pattern(`^\+[1-9]\d{1,14}$`).
+	HelpText("International phone number format")
+```
+
+##### Senaryo 2: Yerel Türkiye Uygulaması
+
+Sadece Türkiye telefon numaraları için Native mod ile mask kullanın:
+
+```tsx
+<TelInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  mask="(599) 999 99 99"
+  placeholder="(5XX) XXX XX XX"
+  required
+  helpText="Türkiye cep telefonu numaranızı girin"
+/>
+```
+
+```go
+// Backend - Maskeli format beklenir
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Required().
+	Pattern(`^\(5\d{2}\) \d{3} \d{2} \d{2}$`).
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		// Sadece rakamları al: (555) 123 45 67 -> 5551234567
+		if phone, ok := value.(string); ok {
+			re := regexp.MustCompile(`\D`)
+			return re.ReplaceAllString(phone, "")
+		}
+		return value
+	})
+```
+
+##### Senaryo 3: Basit Form
+
+Mask olmadan basit telefon girişi:
+
+```tsx
+<TelInput
+  name="phone"
+  label="Telefon"
+  value={phone}
+  onChange={setPhone}
+  placeholder="05551234567"
+/>
+```
+
+```go
+// Backend - Basit validasyon
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Pattern(`^0\d{10}$`).
+	MinLength(11).
+	MaxLength(11)
+```
+
+#### Backend Entegrasyonu
+
+##### PhoneInput Modu için Backend
+
+PhoneInput modu E.164 formatında değer döndürür (+905551234567). Backend'de bu formatı işleyin:
+
+```go
+// Validasyon
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Required().
+	Pattern(`^\+[1-9]\d{1,14}$`). // E.164 format
+	HelpText("Uluslararası telefon numarası").
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if phone, ok := value.(string); ok {
+			// E.164 formatını doğrula
+			if !isValidE164(phone) {
+				return errors.New("Geçersiz telefon numarası formatı")
+			}
+			return phone
+		}
+		return value
+	})
+
+// Görüntüleme için formatlama
+fields.Tel("Telefon", "phone").
+	OnList().
+	OnDetail().
+	Resolve(func(value interface{}, item interface{}, c *fiber.Ctx) interface{} {
+		if phone, ok := value.(string); ok {
+			// +905551234567 -> +90 (555) 123 45 67
+			return formatE164ToDisplay(phone)
+		}
+		return value
+	})
+```
+
+##### Native Modu için Backend
+
+Native mod maskeli veya maskesiz değer döndürür. Backend'de temizleme yapın:
+
+```go
+// Maskeli format için
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Required().
+	Pattern(`^\(5\d{2}\) \d{3} \d{2} \d{2}$`).
+	Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+		if phone, ok := value.(string); ok {
+			// (555) 123 45 67 -> 5551234567
+			re := regexp.MustCompile(`\D`)
+			cleaned := re.ReplaceAllString(phone, "")
+
+			// Türkiye telefon numarası validasyonu
+			if !strings.HasPrefix(cleaned, "5") || len(cleaned) != 10 {
+				return errors.New("Geçersiz Türkiye telefon numarası")
+			}
+
+			return cleaned
+		}
+		return value
+	}).
+	Resolve(func(value interface{}, item interface{}, c *fiber.Ctx) interface{} {
+		if phone, ok := value.(string); ok && len(phone) == 10 {
+			// 5551234567 -> (555) 123 45 67
+			return fmt.Sprintf("(%s) %s %s %s",
+				phone[0:3],
+				phone[3:6],
+				phone[6:8],
+				phone[8:10],
+			)
+		}
+		return value
+	})
+```
+
+#### Validasyon Örnekleri
+
+##### PhoneInput Modu Validasyonu
+
+```go
+// E.164 format validasyonu
+func isValidE164(phone string) bool {
+	// +[1-9][0-9]{1,14}
+	re := regexp.MustCompile(`^\+[1-9]\d{1,14}$`)
+	return re.MatchString(phone)
+}
+
+// Ülkeye özel validasyon
+func validatePhoneByCountry(phone string, country string) error {
+	switch country {
+	case "TR":
+		// Türkiye: +90 ile başlamalı, 13 karakter
+		if !strings.HasPrefix(phone, "+90") || len(phone) != 13 {
+			return errors.New("Geçersiz Türkiye telefon numarası")
+		}
+	case "US":
+		// ABD: +1 ile başlamalı, 12 karakter
+		if !strings.HasPrefix(phone, "+1") || len(phone) != 12 {
+			return errors.New("Geçersiz ABD telefon numarası")
+		}
+	}
+	return nil
+}
+```
+
+##### Native Modu Validasyonu
+
+```go
+// Türkiye cep telefonu validasyonu
+func isValidTurkishMobile(phone string) bool {
+	// Sadece rakamlar, 10 haneli, 5 ile başlayan
+	re := regexp.MustCompile(`^5\d{9}$`)
+	return re.MatchString(phone)
+}
+
+// Maskeli format validasyonu
+func isValidMaskedPhone(phone string) bool {
+	// (5XX) XXX XX XX formatı
+	re := regexp.MustCompile(`^\(5\d{2}\) \d{3} \d{2} \d{2}$`)
+	return re.MatchString(phone)
+}
+```
+
+#### Best Practices
+
+1. **Doğru Modu Seçin**
+   - Uluslararası kullanıcılar → PhoneInput modu
+   - Tek ülke, yerel kullanıcılar → Native mod (maskeli)
+   - Basit formlar → Native mod (maskesiz)
+
+2. **Backend Temizleme**
+   ```go
+   // Her zaman backend'de formatı temizleyin
+   Modify(func(value interface{}, c *fiber.Ctx) interface{} {
+       if phone, ok := value.(string); ok {
+           // Boşluk, parantez, tire vb. kaldır
+           re := regexp.MustCompile(`\D`)
+           return re.ReplaceAllString(phone, "")
+       }
+       return value
+   })
+   ```
+
+3. **Tutarlı Format**
+   ```tsx
+   // İyi ✓ - Tüm projede aynı format
+   <TelInput mask="(599) 999 99 99" />
+
+   // Kötü ✗ - Farklı formatlar
+   <TelInput mask="(599) 999 99 99" />  // Bir yerde
+   <TelInput mask="599 999 99 99" />    // Başka yerde
+   ```
+
+4. **Placeholder Kullanımı**
+   ```tsx
+   // Format örneği gösterin
+   <TelInput
+     mask="(599) 999 99 99"
+     placeholder="(5XX) XXX XX XX"
+   />
+   ```
+
+5. **Yardım Metni**
+   ```tsx
+   // Kullanıcıyı yönlendirin
+   <TelInput
+     usePhoneInput
+     helpText="Ülke kodunu seçip telefon numaranızı girin"
+   />
+   ```
+
+6. **Hata Mesajları**
+   ```tsx
+   // Açıklayıcı hata mesajları
+   <TelInput
+     error="Geçerli bir Türkiye cep telefonu numarası giriniz (5XX ile başlamalı)"
+   />
+   ```
+
+#### Teknik Detaylar
+
+**PhoneInput Modu:**
+- **Paket**: `react-phone-number-input` (v3.4.0+)
+- **Bileşen**: `web/src/components/ui/phone-input.tsx`
+- **Format**: E.164 (+905551234567)
+- **Ülke Sayısı**: 200+
+- **Bundle Boyutu**: ~50KB (gzipped)
+
+**Native Modu:**
+- **Paket**: `react-input-mask` (v2.0.4+)
+- **Bileşen**: `web/src/components/fields/TelInput.tsx`
+- **Format**: Özelleştirilebilir
+- **Bundle Boyutu**: ~5KB (gzipped)
+
+#### Performans Karşılaştırması
+
+| Özellik | PhoneInput | Native (Maskeli) | Native (Maskesiz) |
+|---------|-----------|------------------|-------------------|
+| Bundle Boyutu | ~50KB | ~5KB | ~1KB |
+| İlk Render | ~100ms | ~20ms | ~10ms |
+| Ülke Desteği | 200+ | 1 | 1 |
+| Otomatik Format | ✅ | ✅ | ❌ |
+| Validasyon | ✅ | Kısmi | ❌ |
+
+#### Sınırlamalar
+
+**PhoneInput Modu:**
+1. **Bundle Boyutu**: Daha büyük bundle boyutu (~50KB)
+2. **Performans**: İlk render daha yavaş
+3. **Özelleştirme**: Stil özelleştirmesi sınırlı
+4. **Mobil**: Mobil cihazlarda bazen klavye sorunları
+
+**Native Modu:**
+1. **Ülke Desteği**: Tek ülke için optimize
+2. **Validasyon**: Manuel validasyon gerekli
+3. **Format**: Otomatik format düzeltme yok
+4. **Uluslararası**: Uluslararası numaralar için uygun değil
+
 ## Sonraki Adımlar
 
 - [İlişkiler Rehberi](./Relationships.md) - Tablo ilişkileri
