@@ -5,6 +5,7 @@
 - [DialogField](DIALOG_FIELD)
 - [Bağımlı Alanlar](Dependent-Fields)
 - [İlişkiler](Relationships)
+- [Hover Card](HoverCard)
 - [Action'lar](Actions)
 - [Bildirimler](Notifications)
 - [Yetkilendirme](Authorization)

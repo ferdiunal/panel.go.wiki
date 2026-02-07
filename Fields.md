@@ -56,29 +56,155 @@ Tek satırlık metin girişi için kullanılır.
 
 ### Tarih Alanı (Date)
 
-Tarih seçimi için kullanılır.
+Tarih seçimi için kullanılır. İki mod destekler:
+- **Dialog Modu (Varsayılan)**: Popover içinde takvim arayüzü, tarih seçildiğinde otomatik kapanma
+- **Native Modu**: HTML5 date input, mobil uyumlu
 
 ```go
+// Dialog modu (varsayılan)
 (&fields.Schema{
 	Key:   "published_at",
 	Name:  "Yayınlanma Tarihi",
 	View:  "date",
 	Props: make(map[string]interface{}),
 }).OnDetail().OnForm()
+
+// Native modu
+(&fields.Schema{
+	Key:   "birth_date",
+	Name:  "Doğum Tarihi",
+	View:  "date",
+	Props: map[string]interface{}{
+		"native": true, // Native HTML date input kullan
+	},
+}).OnForm().Required()
+```
+
+**Frontend Kullanımı:**
+```tsx
+// Dialog modu (varsayılan)
+<DateField
+  name="published_at"
+  label="Yayınlanma Tarihi"
+  value={publishedAt}
+  onChange={setPublishedAt}
+/>
+
+// Native modu
+<DateField
+  name="birth_date"
+  label="Doğum Tarihi"
+  value={birthDate}
+  onChange={setBirthDate}
+  useNative
+  required
+/>
 ```
 
 ### Tarih-Saat Alanı (DateTime)
 
-Tarih ve saat seçimi için kullanılır.
+Tarih ve saat seçimi için kullanılır. İki mod destekler:
+- **Dialog Modu (Varsayılan)**: Popover içinde takvim + saat girişi, "Tamam" butonu ile kapanma
+- **Native Modu**: HTML5 datetime-local input, mobil uyumlu
 
 ```go
+// Dialog modu (varsayılan)
 (&fields.Schema{
 	Key:   "created_at",
 	Name:  "Oluşturulma Tarihi",
 	View:  "datetime",
 	Props: make(map[string]interface{}),
 }).ReadOnly().OnList().OnDetail()
+
+// Native modu
+(&fields.Schema{
+	Key:   "appointment_at",
+	Name:  "Randevu Tarihi ve Saati",
+	View:  "datetime",
+	Props: map[string]interface{}{
+		"native": true, // Native HTML datetime-local input kullan
+	},
+}).OnForm().Required()
 ```
+
+**Frontend Kullanımı:**
+```tsx
+// Dialog modu (varsayılan)
+<DateTimeField
+  name="created_at"
+  label="Oluşturulma Tarihi"
+  value={createdAt}
+  onChange={setCreatedAt}
+/>
+
+// Native modu
+<DateTimeField
+  name="appointment_at"
+  label="Randevu Tarihi ve Saati"
+  value={appointmentAt}
+  onChange={setAppointmentAt}
+  useNative
+  required
+/>
+```
+
+### Saat Alanı (Time)
+
+Saat seçimi için kullanılır. İki mod destekler:
+- **Dialog Modu (Varsayılan)**: Popover içinde saat girişi, "Tamam" butonu ile kapanma
+- **Native Modu**: HTML5 time input, mobil uyumlu
+
+```go
+// Dialog modu (varsayılan)
+(&fields.Schema{
+	Key:   "start_time",
+	Name:  "Başlangıç Saati",
+	View:  "time",
+	Props: make(map[string]interface{}),
+}).OnForm()
+
+// Native modu
+(&fields.Schema{
+	Key:   "work_hours",
+	Name:  "Çalışma Saati",
+	View:  "time",
+	Props: map[string]interface{}{
+		"native": true, // Native HTML time input kullan
+	},
+}).OnForm().Required()
+```
+
+**Frontend Kullanımı:**
+```tsx
+// Dialog modu (varsayılan)
+<TimeField
+  name="start_time"
+  label="Başlangıç Saati"
+  value={startTime}
+  onChange={setStartTime}
+/>
+
+// Native modu
+<TimeField
+  name="work_hours"
+  label="Çalışma Saati"
+  value={workHours}
+  onChange={setWorkHours}
+  useNative
+  required
+/>
+```
+
+**Mod Seçimi Rehberi:**
+
+| Özellik | Dialog Modu | Native Modu |
+|---------|-------------|-------------|
+| **Görsel** | Zengin takvim/saat arayüzü | Basit HTML input |
+| **Mobil Uyumluluk** | İyi | Mükemmel (native picker) |
+| **Bundle Boyutu** | Daha büyük (~20KB) | Minimal (~1KB) |
+| **Özelleştirme** | Yüksek | Sınırlı |
+| **Performans** | Orta | Hızlı |
+| **Kullanım Senaryosu** | Desktop uygulamalar | Mobil uygulamalar, basit formlar |
 
 ### Evet/Hayır Alanı (Switch)
 
@@ -91,6 +217,144 @@ Boolean değerleri için kullanılır.
 	View:  "switch",
 	Props: make(map[string]interface{}),
 }).OnList().OnDetail().OnForm()
+```
+
+### Checkbox Alanı
+
+Tek bir checkbox veya checkbox grubu için kullanılır.
+
+**Tek Checkbox:**
+```go
+(&fields.Schema{
+	Key:   "terms_accepted",
+	Name:  "Kullanım koşullarını kabul ediyorum",
+	View:  "checkbox",
+	Props: make(map[string]interface{}),
+}).OnForm().Required()
+```
+
+**Checkbox Grubu:**
+```go
+(&fields.Schema{
+	Key:   "interests",
+	Name:  "İlgi Alanları",
+	View:  "checkbox",
+	Props: map[string]interface{}{
+		"options": []map[string]interface{}{
+			{"value": "sports", "label": "Spor"},
+			{"value": "music", "label": "Müzik"},
+			{"value": "tech", "label": "Teknoloji"},
+		},
+	},
+}).OnForm()
+```
+
+**Frontend Kullanımı:**
+```tsx
+// Tek checkbox
+<CheckboxField
+  name="terms"
+  label="Kullanım koşullarını kabul ediyorum"
+  checked={terms}
+  onCheckedChange={setTerms}
+  required
+/>
+
+// Checkbox grubu
+<CheckboxField
+  name="interests"
+  label="İlgi Alanları"
+  options={[
+    { value: 'sports', label: 'Spor' },
+    { value: 'music', label: 'Müzik' },
+    { value: 'tech', label: 'Teknoloji' }
+  ]}
+  value={interests}
+  onChange={setInterests}
+/>
+```
+
+### Radio Group Alanı
+
+Birden fazla seçenek arasından tek bir seçim için kullanılır.
+
+```go
+(&fields.Schema{
+	Key:   "gender",
+	Name:  "Cinsiyet",
+	View:  "radio",
+	Props: map[string]interface{}{
+		"options": []map[string]interface{}{
+			{"value": "male", "label": "Erkek"},
+			{"value": "female", "label": "Kadın"},
+			{"value": "other", "label": "Diğer"},
+		},
+	},
+}).OnForm().Required()
+
+// Açıklamalı seçenekler
+(&fields.Schema{
+	Key:   "plan",
+	Name:  "Plan Seçimi",
+	View:  "radio",
+	Props: map[string]interface{}{
+		"options": []map[string]interface{}{
+			{
+				"value":       "basic",
+				"label":       "Temel",
+				"description": "Temel özellikler",
+			},
+			{
+				"value":       "pro",
+				"label":       "Pro",
+				"description": "Gelişmiş özellikler",
+			},
+		},
+		"orientation": "horizontal", // veya "vertical" (varsayılan)
+	},
+}).OnForm().Required()
+```
+
+**Frontend Kullanımı:**
+```tsx
+// Dikey düzen (varsayılan)
+<RadioGroupField
+  name="gender"
+  label="Cinsiyet"
+  options={[
+    { value: 'male', label: 'Erkek' },
+    { value: 'female', label: 'Kadın' },
+    { value: 'other', label: 'Diğer' }
+  ]}
+  value={gender}
+  onChange={setGender}
+  required
+/>
+
+// Yatay düzen
+<RadioGroupField
+  name="status"
+  label="Durum"
+  options={[
+    { value: 'active', label: 'Aktif' },
+    { value: 'inactive', label: 'Pasif' }
+  ]}
+  value={status}
+  onChange={setStatus}
+  orientation="horizontal"
+/>
+
+// Açıklamalı seçenekler
+<RadioGroupField
+  name="plan"
+  label="Plan Seçimi"
+  options={[
+    { value: 'basic', label: 'Temel', description: 'Temel özellikler' },
+    { value: 'pro', label: 'Pro', description: 'Gelişmiş özellikler' }
+  ]}
+  value={plan}
+  onChange={setPlan}
+/>
 ```
 
 ### Sayı Alanı (Number)
