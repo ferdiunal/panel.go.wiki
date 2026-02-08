@@ -2761,6 +2761,149 @@ func isValidMaskedPhone(phone string) bool {
 3. **Format**: Otomatik format düzeltme yok
 4. **Uluslararası**: Uluslararası numaralar için uygun değil
 
+---
+
+## Tooltip Desteği
+
+Tüm form field'larında tooltip desteği mevcuttur. Tooltip, label'ın yanında bir info ikonu olarak gösterilir ve kullanıcıya ek bilgi sağlar.
+
+### Kullanım
+
+**Backend Field Tanımı:**
+```go
+fields.Text("Kullanıcı Adı", "username").
+	OnForm().
+	Required().
+	WithProps("tooltip", "Kullanıcı adınız benzersiz olmalıdır ve en az 3 karakter içermelidir").
+	MinLength(3).
+	Unique("users", "username")
+```
+
+**Frontend Kullanımı:**
+```tsx
+<TextInput
+  name="username"
+  label="Kullanıcı Adı"
+  value={username}
+  onChange={setUsername}
+  tooltip="Kullanıcı adınız benzersiz olmalıdır ve en az 3 karakter içermelidir"
+  required
+/>
+```
+
+### Desteklenen Komponentler
+
+Tooltip desteği olan tüm form field komponentleri:
+
+| Komponent | Tooltip Desteği | Kullanım Yeri |
+|-----------|----------------|---------------|
+| **TextInput** | ✅ | Form, Index, Detail |
+| **TelInput** | ✅ | Form, Index, Detail |
+| **DateField** | ✅ | Form, Index, Detail |
+| **DateTimeField** | ✅ | Form, Index, Detail |
+| **TimeField** | ✅ | Form, Index, Detail |
+| **CheckboxField** | ✅ | Form, Index, Detail |
+| **RadioGroupField** | ✅ | Form, Index, Detail |
+| **NumberInput** | ✅ | Form, Index, Detail |
+| **EmailInput** | ✅ | Form, Index, Detail |
+| **PasswordInput** | ✅ | Form, Index, Detail |
+| **URLInput** | ✅ | Form, Index, Detail |
+| **TextareaField** | ✅ | Form, Index, Detail |
+| **SelectField** | ✅ | Form, Index, Detail |
+| **SwitchField** | ✅ | Form, Index, Detail |
+
+### Örnekler
+
+**Telefon Numarası ile Tooltip:**
+```go
+fields.Tel("Telefon", "phone").
+	OnForm().
+	Required().
+	WithProps("tooltip", "Türkiye cep telefonu formatında giriniz (5XX XXX XX XX)")
+```
+
+```tsx
+<TelInput
+  name="phone"
+  label="Telefon Numarası"
+  value={phone}
+  onChange={setPhone}
+  mask="(599) 999 99 99"
+  tooltip="Türkiye cep telefonu formatında giriniz (5XX XXX XX XX)"
+  required
+/>
+```
+
+**Tarih ile Tooltip:**
+```go
+fields.Date("Doğum Tarihi", "birth_date").
+	OnForm().
+	Required().
+	WithProps("tooltip", "18 yaşından büyük olmalısınız")
+```
+
+```tsx
+<DateField
+  name="birth_date"
+  label="Doğum Tarihi"
+  value={birthDate}
+  onChange={setBirthDate}
+  tooltip="18 yaşından büyük olmalısınız"
+  useNative
+  required
+/>
+```
+
+**Checkbox ile Tooltip:**
+```go
+fields.Checkbox("Kullanım Koşulları", "terms_accepted").
+	OnForm().
+	Required().
+	WithProps("tooltip", "Devam etmek için kullanım koşullarını okumalı ve kabul etmelisiniz")
+```
+
+```tsx
+<CheckboxField
+  name="terms"
+  label="Kullanım koşullarını kabul ediyorum"
+  checked={terms}
+  onCheckedChange={setTerms}
+  tooltip="Devam etmek için kullanım koşullarını okumalı ve kabul etmelisiniz"
+  required
+/>
+```
+
+### Görünüm
+
+Tooltip, label'ın yanında bir info ikonu (ℹ️) olarak gösterilir:
+
+```
+[Label] ℹ️
+```
+
+Kullanıcı info ikonunun üzerine geldiğinde (hover), tooltip içeriği bir popover içinde gösterilir.
+
+### Best Practices
+
+1. **Kısa ve Öz**: Tooltip metni kısa ve anlaşılır olmalıdır (maksimum 1-2 cümle)
+2. **Ek Bilgi**: Tooltip, label'da yer almayan ek bilgi sağlamalıdır
+3. **Yönlendirici**: Kullanıcıya ne yapması gerektiğini açıkça belirtmelidir
+4. **Tutarlı**: Benzer alanlar için benzer tooltip formatı kullanılmalıdır
+
+**İyi Örnekler:**
+```tsx
+tooltip="Kullanıcı adınız benzersiz olmalıdır ve en az 3 karakter içermelidir"
+tooltip="Türkiye cep telefonu formatında giriniz (5XX XXX XX XX)"
+tooltip="18 yaşından büyük olmalısınız"
+```
+
+**Kötü Örnekler:**
+```tsx
+tooltip="Kullanıcı adı" // Çok kısa, ek bilgi yok
+tooltip="Bu alan kullanıcı adınızı girmeniz için kullanılır. Kullanıcı adınız benzersiz olmalıdır..." // Çok uzun
+tooltip="Girin" // Belirsiz
+```
+
 ## Sonraki Adımlar
 
 - [İlişkiler Rehberi](./Relationships.md) - Tablo ilişkileri
