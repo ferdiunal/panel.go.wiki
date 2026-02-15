@@ -4,12 +4,8 @@ Bu doküman, Panel.go içinde API key tabanlı erişimin nasıl yönetileceğini
 
 ## Genel Bakış
 
-Panel.go iki şekilde API key destekler:
-
-1. Konfigürasyon/env tabanlı başlangıç ayarı
-2. Panel içinden yönetilen dinamik API key ayarı (önerilen)
-
-Yeni akışla birlikte API key ayarları veritabanına kaydedilir ve uygulama restart edilmeden aktif middleware konfigürasyonu güncellenir.
+Panel.go’da API key yönetimi OpenAI/better-auth tarzı managed key lifecycle ile yapılır.
+API key veritabanında hash olarak saklanır ve oluşturulurken raw key yalnızca bir kez gösterilir.
 
 ## Nereden Yönetilir?
 
@@ -17,72 +13,73 @@ Varsayılan sayfa:
 
 - Sayfa slug: `api-settings`
 - UI yolu: `/api-settings`
-- API save endpoint: `POST /api/pages/api-settings`
 
-Bu sayfa otomatik kayıt edilir ve sadece `admin` role sahip kullanıcılar tarafından erişilebilir.
+Bu sayfa otomatik kayıt edilir ve sadece `admin` role sahip kullanıcılar erişebilir.
 
 ## Sayfadaki Alanlar
 
-- `api_key_enabled`: API key doğrulamasını aç/kapatır
-- `api_key_header`: Header adı (varsayılan: `X-API-Key`)
-- `api_keys`: Kabul edilen key listesi (satır satır)
-
-Ek olarak OpenAPI linkleri read-only gösterilir:
-
 - `/api/openapi.json`
 - `/api/docs`
-- `/api/docs/redoc`
-- `/api/docs/rapidoc`
 
-## Çalışma Şekli
+Bu endpointler public erişime açıktır (session gerektirmez).
 
-Kaydetme sonrası:
+## Managed API Key Endpointleri
 
-1. Ayarlar `settings` tablosuna yazılır
-2. Panel, aktif API key middleware konfigürasyonunu anında yeniler
-3. Yeni key/header kombinasyonu hemen kullanılabilir
+OpenAI/better-auth benzeri çoklu key lifecycle için:
 
-Restart gerekmez.
+- `GET /api/api-keys` -> key listesini döner
+- `POST /api/api-keys` -> yeni key üretir
+- `DELETE /api/api-keys/:id` -> key revoke eder
 
-## Depolanan Setting Anahtarları
+### Create Request
 
-- `api_key_enabled` (`boolean`)
-- `api_key_header` (`string`)
-- `api_keys` (`json array`)
+```json
+{
+  "name": "CI Key",
+  "expires_at": "2026-12-31T23:59:59Z"
+}
+```
 
-Not: `api_keys` string alanında JSON dizi olarak saklanır.
+`expires_at` opsiyoneldir ve RFC3339 formatındadır.
 
-## Key Formatı
+### Create Response
 
-UI tarafında `api_keys` alanına birden fazla key şu formatlarla girilebilir:
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "CI Key",
+    "prefix": "pnl_xxxxxxxx",
+    "status": "active",
+    "created_at": "2026-02-15T12:00:00Z"
+  },
+  "key": "pnl_very_secret_generated_value"
+}
+```
 
-- Her satıra bir key (önerilen)
-- Virgül ile ayırma
-- Noktalı virgül ile ayırma
+`key` değeri yalnızca create response sırasında bir kez döner.
+Veritabanında raw key değil, yalnızca SHA-256 hash saklanır.
 
-Kaydetme sırasında boş/duplike değerler temizlenir.
+## Yetki Kuralları
+
+- Managed key yönetim endpointleri (`/api/api-keys*`) için **admin session** gerekir.
+- API key ile authenticate olmuş istekler bu yönetim endpointlerine erişemez (`403`).
+- API key doğrulanan istekler resource API’lerine erişebilir.
 
 ## Örnek Kullanım (cURL)
 
 ### Geçerli key ile resource listesi
 
 ```bash
-curl -H "X-API-Key: client-secret-key" \
-  http://localhost:8080/api/resource/users
-```
-
-### Özel header ile kullanım
-
-```bash
-curl -H "X-App-Key: client-secret-key" \
-  http://localhost:8080/api/resource/users
+curl -H "X-API-Key: pnl_very_secret_generated_value" \
+  http://localhost:8080/api/resource/verifications
 ```
 
 ### Geçersiz key
 
 ```bash
 curl -H "X-API-Key: wrong-key" \
-  http://localhost:8080/api/resource/users
+  http://localhost:8080/api/resource/verifications
 ```
 
 Beklenen cevap: `401 Unauthorized`
@@ -95,32 +92,20 @@ Bir istek geçerli API key ile doğrulanırsa:
 - Context içine sentetik bir kullanıcı (`Role: admin`) yerleştirilir
 - Session gerektiren API endpoint'lerine erişim sağlanır
 
-Bu davranış özellikle server-to-server entegrasyonlar için tasarlanmıştır.
+Bu davranış server-to-server entegrasyonlar için tasarlanmıştır.
 
 ## Güvenlik Notları
 
 - API key'leri güçlü, uzun ve rastgele üretin
-- Key'leri düzenli rotate edin
-- Gerekiyorsa header adını özelleştirin
+- Key'leri düzenli rotate edin (yenisini oluştur, eskisini revoke et)
 - Üretimde HTTPS zorunlu kullanın
 - API key erişimi olan servisleri ağ seviyesinde sınırlayın (allowlist/VPN)
-
-## Konfigürasyon + Runtime Önceliği
-
-Başlangıçta temel değerler `Config.APIKey` ve `PANEL_API_KEY` üzerinden alınır.
-DB'de `api_key_*` ayarları varsa runtime konfigürasyonu bunlarla override edilir.
-
-## Gizlilik
-
-API key ayarları frontend init payload'ına dahil edilmez.
-Yani `window.Init.settings` içinde `api_key_enabled`, `api_key_header`, `api_keys` yayınlanmaz.
 
 ## İlgili Dosyalar
 
 - `pkg/panel/default_api_page.go`
-- `pkg/panel/api_key_settings.go`
+- `pkg/panel/api_key_management.go`
 - `pkg/middleware/api_key.go`
-- `pkg/panel/page_routes.go`
+- `pkg/openapi/spec.go`
 - `pkg/handler/auth/handler.go`
-- `pkg/panel/api_key_page_test.go`
-
+- `pkg/handler/openapi_handler.go`
