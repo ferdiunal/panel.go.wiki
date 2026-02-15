@@ -1078,6 +1078,46 @@ fields.Switch("Aktif", "is_active").
 	})
 ```
 
+### Money Field (Currency + Intl + Mask)
+
+Money alanı, para tutarlarını currency metadata ile saklamak ve frontend'de
+tarayıcı locale'ine göre `Intl.NumberFormat` ile göstermek için kullanılır.
+
+```go
+fields.Money("Price", "price").
+	OnList().
+	OnDetail().
+	OnForm().
+	Required().
+	CurrencyEnum(fields.CurrencyTRY). // varsayılan para birimi
+	Currencies(
+		fields.CurrencyTRY,
+		fields.CurrencyUSD,
+		fields.CurrencyEUR,
+	).
+	AllowCustomCurrency(true). // custom currency kodları tanımlamaya izin
+	CustomCurrencies("SAR", "AED"). // enum dışı ek kodlar
+	Mask("999999999999999.99"). // form input mask
+	MaskChar("_").
+	ShowCurrency(true)
+```
+
+Notlar:
+
+- `Money` field backend'de `TYPE_MONEY`, frontend'de `money-field` olarak çözülür.
+- List/detail görünümlerinde para değeri `Intl.NumberFormat` ile browser locale'ine göre formatlanır.
+- `mask` verildiğinde form input'u masked text olarak çalışır.
+- Currency kodları için enumlar:
+  - `fields.CurrencyUSD`
+  - `fields.CurrencyEUR`
+  - `fields.CurrencyTRY`
+  - `fields.CurrencyGBP`
+  - `fields.CurrencyJPY`
+  - `fields.CurrencyCHF`
+  - `fields.CurrencyCAD`
+  - `fields.CurrencyAUD`
+  - `fields.CurrencyCNY`
+
 ### Pivot Fields
 
 Çoktan çoğa ilişkilerde pivot tablo alanları.
