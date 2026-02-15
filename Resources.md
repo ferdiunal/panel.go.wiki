@@ -139,6 +139,20 @@ r.SetNavigationOrder(10)
 r.SetVisible(true)
 ```
 
+## Dialog Tipi ve Genişliği
+
+Resource bazında create/edit modal davranışını yönetebilirsiniz:
+
+```go
+r.SetDialogType(resource.DialogTypeSheet)   // sheet | drawer | modal
+r.SetDialogSize(resource.DialogSize4XL)     // sm | md | lg | xl | 2xl | 3xl | 4xl | 5xl | full
+```
+
+Notlar:
+- `SetDialogSize` değeri frontend'e `meta.dialog_size` olarak iletilir.
+- `dialog_size` gönderilmezse frontend varsayılanı `md` kullanılır.
+- Aynı değer hem dialog hem sheet genişliği için uygulanır.
+
 ## Varsayılan Sıralama
 
 ```go
