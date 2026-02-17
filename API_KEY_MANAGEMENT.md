@@ -66,6 +66,29 @@ Veritabanında raw key değil, yalnızca SHA-256 hash saklanır.
 - API key ile authenticate olmuş istekler bu yönetim endpointlerine erişemez (`403`).
 - API key doğrulanan istekler resource API’lerine erişebilir.
 
+## External API ile Birlikte Kullanım
+
+`/external-api` servisi için iki farklı key kaynağı desteklenir:
+
+- External API key: `ExternalAPI.Keys` veya `EXTERNAL_API_KEY(S)` üzerinden (`ExternalAPI.Header`, varsayılan: `X-External-API-Key`)
+- Panel API key: `APIKey.Keys`, `PANEL_API_KEY` veya managed key tablosunda üretilen key'ler (`APIKey.Header`, varsayılan: `X-API-Key`)
+
+Çalışma koşulları:
+- `Features.ExternalAPI` açık olmalıdır.
+- External key seti boş olsa bile panel API key auth aktifse `/external-api` panel API key ile authorize olabilir.
+
+Örnekler:
+
+```bash
+# External API key ile
+curl -H "X-External-API-Key: external-secret" \
+  http://localhost:8080/external-api/verifications
+
+# Panel API key (managed veya statik) ile
+curl -H "X-API-Key: pnl_very_secret_generated_value" \
+  http://localhost:8080/external-api/verifications
+```
+
 ## Örnek Kullanım (cURL)
 
 ### Geçerli key ile resource listesi

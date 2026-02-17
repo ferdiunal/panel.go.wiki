@@ -837,9 +837,14 @@ field.HideOnCreate()
 // Güncellemede gizle
 field.HideOnUpdate()
 
+// External API yanıtında gizle
+field.HideOnApi()
+
 // Tüm yerlerde göster
 field.OnList().OnDetail().OnForm()
 ```
+
+`HideOnApi()` sadece external API (`/external-api`) çıktısını etkiler; panel UI (`/api`) ve internal REST API (`/internal-api`) davranışını değiştirmez.
 
 ### Validasyon
 

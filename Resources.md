@@ -13,6 +13,56 @@ Bir resource tipik olarak şu parçaları içerir:
 - Repository
 - Menü bilgileri (`slug`, `title`, `icon`, `group`)
 
+## API Yüzeyleri (Panel / Internal / External)
+
+Aynı resource tanımı (`model + fields + policy + repository`) üç farklı API yüzeyinde kullanılabilir:
+
+| Servis | Varsayılan Base Path | Feature Gate | Kimlik Doğrulama | Response Format |
+|---|---|---|---|---|
+| Panel API | `/api` | Yok (çekirdek servis) | Session veya API key middleware | Field resolver payload (standart panel formatı) |
+| Internal REST API | `/internal-api` | `Features.RestAPI` | `RESTAPI.Header` + `RESTAPI.Keys` | Standart panel resource response |
+| External API | `/external-api` | `Features.ExternalAPI` | `ExternalAPI.Header` + `ExternalAPI.Keys` veya Panel API key | Flatten JSON (`name => value`) |
+
+Endpoint kapsamı:
+- Panel API: `GET/POST /api/resource/:resource`, `GET/PUT/DELETE /api/resource/:resource/:id` (+ panel odaklı yardımcı endpoint'ler)
+- Internal REST API: `GET /internal-api/:resource`, `GET /internal-api/:resource/:id`, `PUT/PATCH /internal-api/:resource/:id`, `DELETE /internal-api/:resource/:id`
+- External API: `GET /external-api/:resource`, `GET /external-api/:resource/:id`, `POST /external-api/:resource`, `PUT/PATCH /external-api/:resource/:id`, `DELETE /external-api/:resource/:id`
+
+Notlar:
+- Internal ve external servisler, resource validasyonunu aynı handler zinciri üzerinden çalıştırır. `422` validasyon davranışı panel API ile uyumludur.
+- External API yanıtında field payload flatten edilir ve `HideOnApi()` işaretli alanlar response'a dahil edilmez.
+
+Örnek konfigürasyon:
+
+```go
+cfg := panel.Config{
+	Features: panel.FeatureConfig{
+		RestAPI:     os.Getenv("FEATURE_REST_API") == "true",
+		ExternalAPI: os.Getenv("FEATURE_EXTERNAL_API") == "true",
+	},
+	RESTAPI: panel.RESTAPIConfig{
+		BasePath: os.Getenv("INTERNAL_REST_API_BASE_PATH"),
+		Header:   os.Getenv("INTERNAL_REST_API_HEADER"),
+		Keys:     []string{os.Getenv("INTERNAL_REST_API_KEY")},
+	},
+	ExternalAPI: panel.ExternalAPIConfig{
+		BasePath: os.Getenv("EXTERNAL_API_BASE_PATH"),
+		Header:   os.Getenv("EXTERNAL_API_HEADER"),
+		Keys:     []string{os.Getenv("EXTERNAL_API_KEY")},
+	},
+}
+```
+
+Kullanılan env anahtarları:
+- `FEATURE_REST_API`
+- `FEATURE_EXTERNAL_API`
+- `INTERNAL_REST_API_BASE_PATH`
+- `INTERNAL_REST_API_HEADER`
+- `INTERNAL_REST_API_KEY`
+- `EXTERNAL_API_BASE_PATH`
+- `EXTERNAL_API_HEADER`
+- `EXTERNAL_API_KEY`
+
 ## Hızlı Akış (Önerilen Sıra)
 
 1. Model'i oluştur

@@ -6,6 +6,7 @@ Panel.go, tüm REST API endpoint'leri için otomatik OpenAPI 3.0.3 spesifikasyon
 
 - [Özellikler](#özellikler)
 - [Endpoint'ler](#endpointler)
+- [Kapsam ve Sınırlar](#kapsam-ve-sınırlar)
 - [Kullanım](#kullanım)
 - [Swagger UI](#swagger-ui)
 - [OpenAPI Spec](#openapi-spec)
@@ -55,6 +56,13 @@ Her resource için aşağıdaki endpoint'ler otomatik oluşturulur:
 | `/api/auth/session` | GET | Oturum bilgisi |
 | `/api/init` | GET | Uygulama başlatma |
 | `/api/navigation` | GET | Navigasyon menüsü |
+
+## Kapsam ve Sınırlar
+
+- OpenAPI/Swagger çıktısı yalnızca `/api` servis yüzeyini dokümante eder.
+- Internal REST (`/internal-api`) ve External API (`/external-api`) endpoint'leri `/api/openapi.json` içinde yer almaz.
+- Swagger operasyon tag'leri resource `Group()` değerine göre değil, resource bazlı (title/slug tabanlı) üretilir.
+- `/api/docs` ve `/api/openapi.json` endpoint'leri publictir; session gerektirmez.
 
 ## Kullanım
 
