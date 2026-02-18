@@ -19,14 +19,14 @@ Aynı resource tanımı (`model + fields + policy + repository`) üç farklı AP
 
 | Servis | Varsayılan Base Path | Feature Gate | Kimlik Doğrulama | Response Format |
 |---|---|---|---|---|
-| Panel API | `/api` | Yok (çekirdek servis) | Session veya API key middleware | Field resolver payload (standart panel formatı) |
-| Internal REST API | `/internal-api` | `Features.RestAPI` | `RESTAPI.Header` + `RESTAPI.Keys` | Standart panel resource response |
-| External API | `/external-api` | `Features.ExternalAPI` | `ExternalAPI.Header` + `ExternalAPI.Keys` veya Panel API key | Flatten JSON (`name => value`) |
+| Panel API (Internal) | `/api/internal` | Yok (çekirdek servis) | Session veya API key middleware | Field resolver payload (standart panel formatı) |
+| Internal REST API | `/api/internal/rest` | `Features.RestAPI` | `RESTAPI.Header` + `RESTAPI.Keys` | Standart panel resource response |
+| External API | `/api` | `Features.ExternalAPI` | `ExternalAPI.Header` + `ExternalAPI.Keys` veya Panel API key | Flatten JSON (`name => value`) |
 
 Endpoint kapsamı:
-- Panel API: `GET/POST /api/resource/:resource`, `GET/PUT/DELETE /api/resource/:resource/:id` (+ panel odaklı yardımcı endpoint'ler)
-- Internal REST API: `GET /internal-api/:resource`, `GET /internal-api/:resource/:id`, `PUT/PATCH /internal-api/:resource/:id`, `DELETE /internal-api/:resource/:id`
-- External API: `GET /external-api/:resource`, `GET /external-api/:resource/:id`, `POST /external-api/:resource`, `PUT/PATCH /external-api/:resource/:id`, `DELETE /external-api/:resource/:id`
+- Panel API (Internal): `GET/POST /api/internal/resource/:resource`, `GET/PUT/DELETE /api/internal/resource/:resource/:id` (+ panel odaklı yardımcı endpoint'ler)
+- Internal REST API: `GET /api/internal/rest/:resource`, `GET /api/internal/rest/:resource/:id`, `PUT/PATCH /api/internal/rest/:resource/:id`, `DELETE /api/internal/rest/:resource/:id`
+- External API: `GET /api/:resource`, `GET /api/:resource/:id`, `POST /api/:resource`, `PUT/PATCH /api/:resource/:id`, `DELETE /api/:resource/:id`
 
 Notlar:
 - Internal ve external servisler, resource validasyonunu aynı handler zinciri üzerinden çalıştırır. `422` validasyon davranışı panel API ile uyumludur.
@@ -219,7 +219,7 @@ r.SetIndexRowClickAction(resource.IndexRowClickActionEdit)
 r.SetIndexRowClickAction(resource.IndexRowClickActionDetail)
 ```
 
-Frontend tarafına `GET /api/resource/:resource` yanıtında şu meta alanı gelir:
+Frontend tarafına `GET /api/internal/resource/:resource` yanıtında şu meta alanı gelir:
 
 ```json
 {
@@ -248,7 +248,7 @@ r.SetIndexPaginationType(resource.IndexPaginationTypeSimple)
 r.SetIndexPaginationType(resource.IndexPaginationTypeLoadMore)
 ```
 
-Frontend tarafına `GET /api/resource/:resource` yanıtında şu meta alanı gelir:
+Frontend tarafına `GET /api/internal/resource/:resource` yanıtında şu meta alanı gelir:
 
 ```json
 {
@@ -305,7 +305,7 @@ Notlar:
 
 Satır sıralaması değiştiğinde frontend aşağıdaki endpoint'i çağırır:
 
-`POST /api/resource/:resource/reorder`
+`POST /api/internal/resource/:resource/reorder`
 
 İstek gövdesi:
 

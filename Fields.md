@@ -844,7 +844,7 @@ field.HideOnApi()
 field.OnList().OnDetail().OnForm()
 ```
 
-`HideOnApi()` sadece external API (`/external-api`) çıktısını etkiler; panel UI (`/api`) ve internal REST API (`/internal-api`) davranışını değiştirmez.
+`HideOnApi()` sadece external API (`/api`) çıktısını etkiler; internal panel endpoint'leri (`/api/internal/*`) ve internal REST API (`/api/internal/rest/*`) davranışını değiştirmez.
 
 ### Validasyon
 
